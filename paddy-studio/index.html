@@ -3082,5 +3082,40 @@ window.__scriptsProxy = function(action, payload){ return proxyCall(action, payl
 })();
 </script>
 
+<!-- ===== ACCOUNT PAUSE LOCK (18 Nov 2026) =====
+     Checks the office status page. When the account is paused, the studio
+     is covered by a plain notice and the login is closed. -->
+<div id="tmpPauseLock" style="display:none;position:fixed;inset:0;z-index:2147483000;background:#0b1626;color:#e9eef5;align-items:center;justify-content:center;text-align:center;padding:32px;font-family:inherit;">
+  <div style="max-width:420px;">
+    <div style="font-size:13px;letter-spacing:4px;text-transform:uppercase;opacity:.6;margin-bottom:18px;">The MarketPlace NZ</div>
+    <div style="font-size:26px;font-weight:600;margin-bottom:14px;">Account paused</div>
+    <div id="tmpPauseMsg" style="font-size:16px;line-height:1.6;opacity:.85;">Account paused. Please contact the office to reactivate.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var URL = 'https://hud.themarketplace.co.nz/status/paddy.json';
+  function lock(msg){
+    try { sessionStorage.removeItem('paddy_authed'); } catch(e){}
+    var el = document.getElementById('tmpPauseLock');
+    if (msg) document.getElementById('tmpPauseMsg').textContent = msg;
+    el.style.display = 'flex';
+    var shell = document.getElementById('appShell'); if (shell) shell.style.display = 'none';
+    var auth = document.getElementById('authScreen'); if (auth) auth.style.display = 'none';
+  }
+  function unlock(){
+    var el = document.getElementById('tmpPauseLock');
+    if (el.style.display === 'flex') location.reload();
+  }
+  function check(){
+    fetch(URL, { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(d){ if (d && d.status === 'paused') lock(d.message); else unlock(); })
+      .catch(function(){ /* office page unreachable: leave the studio as is */ });
+  }
+  check();
+  setInterval(check, 60000);
+})();
+</script>
+
 </body>
 </html>

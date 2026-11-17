@@ -6749,88 +6749,40 @@ window.__scriptsProxy = function(action, payload){ return airtableProxyCall(acti
 </script>
 
 
-<!-- ===== NEW SCRIPTS REVIEW PROMPT =====
-     Additive block. Fires once per batch of scripts sitting at review_status
-     "New for review". Reuses the studio's existing modal shell and its
-     __scriptsProxy adapter, so nothing above this comment is touched. -->
-<div class="modal-overlay" id="newScriptsModal">
-  <div class="modal-sheet" style="max-width:440px;text-align:center;">
-    <button class="modal-close-x" onclick="closeModal('newScriptsModal')">&times;</button>
-    <div class="modal-handle"></div>
-    <div style="font-size:40px;line-height:1;margin:2px 0 16px;">&#128221;</div>
-    <div class="modal-title" style="justify-content:center;">
-      <span>New Scripts for review</span>
-    </div>
-    <p id="newScriptsBody" style="color:var(--muted);font-size:15px;line-height:1.65;margin:12px 0 26px;">
-      Please navigate to the scripts section and review scripts.
-    </p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-      <button onclick="goReviewScripts()"
-        style="font:inherit;font-weight:600;font-size:14px;cursor:pointer;padding:12px 22px;border-radius:var(--radius-sm);border:1px solid var(--gold);background:var(--gold);color:var(--navy);">
-        Review scripts
-      </button>
-      <button onclick="closeModal('newScriptsModal')"
-        style="font:inherit;font-weight:500;font-size:14px;cursor:pointer;padding:12px 22px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--muted);">
-        Later
-      </button>
-    </div>
+
+
+<!-- ===== ACCOUNT PAUSE LOCK (18 Nov 2026) =====
+     Checks the office status page. When the account is paused, the studio
+     is covered by a plain notice and the login is closed. -->
+<div id="tmpPauseLock" style="display:none;position:fixed;inset:0;z-index:2147483000;background:#0b1626;color:#e9eef5;align-items:center;justify-content:center;text-align:center;padding:32px;font-family:inherit;">
+  <div style="max-width:420px;">
+    <div style="font-size:13px;letter-spacing:4px;text-transform:uppercase;opacity:.6;margin-bottom:18px;">The MarketPlace NZ</div>
+    <div style="font-size:26px;font-weight:600;margin-bottom:14px;">Account paused</div>
+    <div id="tmpPauseMsg" style="font-size:16px;line-height:1.6;opacity:.85;">Account paused. Please contact the office to reactivate.</div>
   </div>
 </div>
 <script>
 (function(){
-  'use strict';
-  var KEY = 'sopo_scripts_seen_v1';
-
-  function seen(){ try { return localStorage.getItem(KEY) || ''; } catch(e){ return ''; } }
-  function markSeen(sig){ try { localStorage.setItem(KEY, sig); } catch(e){} }
-
-  function recordsOf(res){
-    if (!res) return [];
-    if (typeof res === 'string') { try { return recordsOf(JSON.parse(res)); } catch(e){ return []; } }
-    if (Array.isArray(res)) return res;
-    if (Array.isArray(res.records)) return res.records;
-    if (res.body && res.body !== res) return recordsOf(res.body);
-    return [];
+  var URL = 'https://hud.themarketplace.co.nz/status/sopo.json';
+  function lock(msg){
+    try { sessionStorage.removeItem('sopo_authed'); } catch(e){}
+    var el = document.getElementById('tmpPauseLock');
+    if (msg) document.getElementById('tmpPauseMsg').textContent = msg;
+    el.style.display = 'flex';
+    var shell = document.getElementById('appShell'); if (shell) shell.style.display = 'none';
+    var auth = document.getElementById('authScreen'); if (auth) auth.style.display = 'none';
   }
-
-  /* "Later" leaves the batch unseen, so it asks again next login.
-     "Review scripts" marks it seen and takes her straight there. */
-  window.goReviewScripts = function(){
-    if (typeof closeModal === 'function') closeModal('newScriptsModal');
-    if (window.__newScriptsSig) markSeen(window.__newScriptsSig);
-    if (typeof switchView === 'function') switchView('viewScripts');
-  };
-
+  function unlock(){
+    var el = document.getElementById('tmpPauseLock');
+    if (el.style.display === 'flex') location.reload();
+  }
   function check(){
-    if (typeof window.__scriptsProxy !== 'function') return;
-    Promise.resolve(window.__scriptsProxy('list_scripts', {})).then(function(res){
-      var pending = recordsOf(res).filter(function(r){
-        var f = (r && r.fields) || {};
-        if (f.archived) return false;          /* retired packs never prompt */
-        var v = f.review_status;
-        if (v && typeof v === 'object') v = v.name;
-        return v === 'New for review';
-      });
-      if (!pending.length) return;
-
-      var sig = pending.map(function(r){ return r.id; }).sort().join(',');
-      window.__newScriptsSig = sig;
-      if (seen() === sig) return;
-
-      var body = document.getElementById('newScriptsBody');
-      if (body) {
-        body.textContent = pending.length === 1
-          ? 'There is 1 new script waiting. Please navigate to the scripts section and review it.'
-          : 'There are ' + pending.length + ' new scripts waiting. Please navigate to the scripts section and review them.';
-      }
-      var m = document.getElementById('newScriptsModal');
-      if (m) m.classList.add('open');
-    }).catch(function(){ /* silent, never block the dashboard on this */ });
+    fetch(URL, { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(d){ if (d && d.status === 'paused') lock(d.message); else unlock(); })
+      .catch(function(){ /* office page unreachable: leave the studio as is */ });
   }
-
-  function start(){ setTimeout(check, 2500); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-  else start();
+  check();
+  setInterval(check, 60000);
 })();
 </script>
 

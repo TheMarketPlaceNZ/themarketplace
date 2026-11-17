@@ -442,7 +442,7 @@ input:focus, select:focus, textarea:focus {
 /* The status.json kill switch stays exactly as it was. It lets the page be
    taken offline without a redeploy. */
 document.addEventListener('DOMContentLoaded', () => {
-  fetch('status.json')
+  fetch('https://hud.themarketplace.co.nz/status/paddy.json', {cache:'no-store'})
     .then(r => r.json())
     .then(d => {
       if (d.status !== 'active') {

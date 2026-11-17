@@ -309,7 +309,7 @@
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       // Check status configuration
-      fetch("status.json")
+      fetch("https://hud.themarketplace.co.nz/status/sopo.json", {cache: "no-store"})
         .then(response => response.json())
         .then(data => {
           if (data.status !== "active") {
