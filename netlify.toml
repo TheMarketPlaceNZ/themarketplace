@@ -41,3 +41,8 @@
   from = "/paddy-onboarding"
   to = "/paddy-studio/onboarding.html"
   status = 302
+
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200
